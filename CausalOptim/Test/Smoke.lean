@@ -1,5 +1,6 @@
 import CausalOptim.SCM.ResponseFunction
 import CausalOptim.LinearRelations
+import CausalOptim.Queries
 import Duality.LinearProgrammingB
 
 /-! Smoke test: dependencies import together; main theorems are axiom-clean. -/
@@ -13,4 +14,7 @@ import Duality.LinearProgrammingB
 #print axioms CausalOptim.LR.lamMat_mul_pMat
 #print axioms CausalOptim.LR.isUnit_lamMat
 #print axioms CausalOptim.LR.condObs_realizable
+#print axioms CausalOptim.Query.AtomicQuery.proposition3
+#print axioms CausalOptim.Query.corollary1
+#print axioms CausalOptim.Query.hEval_none
 #check @StandardLP.strongDuality

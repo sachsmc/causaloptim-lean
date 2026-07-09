@@ -7,6 +7,7 @@ import CausalOptim.Probability.Finite
 import CausalOptim.SCM.Basic
 import CausalOptim.SCM.ResponseFunction
 import CausalOptim.LinearRelations
+import CausalOptim.Queries
 
 /-!
 # CausalOptim
