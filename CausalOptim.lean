@@ -3,8 +3,10 @@ Copyright (c) 2026 Michael C. Sachs. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael C. Sachs, Claude
 -/
+import CausalOptim.Probability.Finite
 import CausalOptim.SCM.Basic
 import CausalOptim.SCM.ResponseFunction
+import CausalOptim.LinearRelations
 
 /-!
 # CausalOptim
