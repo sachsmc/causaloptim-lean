@@ -8,6 +8,7 @@ import CausalOptim.SCM.Basic
 import CausalOptim.SCM.ResponseFunction
 import CausalOptim.LinearRelations
 import CausalOptim.Queries
+import CausalOptim.Bounds
 
 /-!
 # CausalOptim

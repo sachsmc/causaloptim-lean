@@ -1,6 +1,7 @@
 import CausalOptim.SCM.ResponseFunction
 import CausalOptim.LinearRelations
 import CausalOptim.Queries
+import CausalOptim.Bounds
 import Duality.LinearProgrammingB
 
 /-! Smoke test: dependencies import together; main theorems are axiom-clean. -/
@@ -17,4 +18,9 @@ import Duality.LinearProgrammingB
 #print axioms CausalOptim.Query.AtomicQuery.proposition3
 #print axioms CausalOptim.Query.corollary1
 #print axioms CausalOptim.Query.hEval_none
+#print axioms CausalOptim.Bound.isCompact_feasibleSet
+#print axioms CausalOptim.Bound.proposition4_valid
+#print axioms CausalOptim.Bound.proposition4_tight
+#print axioms CausalOptim.Bound.dual_certificate_le_lowerBound
+#print axioms CausalOptim.Bound.upperBound_le_dual_certificate
 #check @StandardLP.strongDuality

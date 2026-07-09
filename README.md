@@ -22,9 +22,14 @@ via vertex enumeration of a linear-programming dual.
 | **Proposition 1** (canonical partitions) | `SCM.proposition1`, `SCM.finite_canonicalPartition` | `CausalOptim/SCM/ResponseFunction.lean` |
 | `\|ν(R_W)\| = c_W^{\|ν(Pa_W)\|}` | `RespFun.card`, `RespFun.card_respAssign` | `CausalOptim/SCM/ResponseFunction.lean` |
 | Discretisation is faithful | `SCM.eval_eq_evalR` | `CausalOptim/SCM/ResponseFunction.lean` |
-| **Proposition 2** (linear relations) | *in progress* | `CausalOptim/LinearRelations.lean` |
-| **Proposition 3 / Corollary 1** (queries are linear) | *planned* | `CausalOptim/Queries.lean` |
-| **Proposition 4 / Corollary 2** (valid tight bounds) | *planned* | `CausalOptim/Bounds.lean` |
+| **Proposition 2** (`p* = P*q`, `p = Pq`, `ΛP = P*`) | `LR.obs_spliceDist_eq_mulVec`, `LR.condObs_eq_mulVec`, `LR.lamMat_mul_pMat`, `LR.isUnit_lamMat` | `CausalOptim/LinearRelations.lean` |
+| Prop. 2, "no other constraints" (completeness) | `LR.condObs_realizable` | `CausalOptim/LinearRelations.lean` |
+| **Proposition 3** (atomic queries are `αᵀq`, binary `α`) | `Query.AtomicQuery.proposition3`, `Query.alphaR_mem_binary` | `CausalOptim/Queries.lean` |
+| **Corollary 1** (linear combinations of atomic queries) | `Query.corollary1` | `CausalOptim/Queries.lean` |
+| LP feasible set is compact | `Bound.isCompact_feasibleSet` | `CausalOptim/Bounds.lean` |
+| **Proposition 4**, validity (and **Corollary 2**) | `Bound.proposition4_valid` | `CausalOptim/Bounds.lean` |
+| **Proposition 4**, tightness | `Bound.proposition4_tight` | `CausalOptim/Bounds.lean` |
+| Symbolic bounds via dual vertices (weak duality) | `Bound.dual_certificate_le_lowerBound`, `Bound.upperBound_le_dual_certificate` | `CausalOptim/Bounds.lean` |
 
 Formalization design notes:
 
@@ -39,6 +44,16 @@ Formalization design notes:
   constraints" clause of Proposition 2 is formalized as surjectivity: every
   distribution `q` on the `𝓡`-side response functions is realized by a model
   compatible with the DAG.
+* Proposition 4 is proved from first principles: validity from feasibility of
+  compatible models, tightness from compactness of the feasible set (extreme
+  value theorem) plus the realizability theorem — no LP duality is needed.
+  The symbolic per-vertex bounds output by `causaloptim` are covered by the
+  weak-duality certificate theorems: any dual-feasible `(y, z, u)` certifies
+  a linear-in-`(p, d)` bound valid for every observed distribution, and by
+  tightness the best certificate coincides with the exact bound.  Deriving
+  the finite-max-over-vertices *form* of the bounds inside Lean (via
+  `madvorak/duality`'s strong duality plus vertex enumeration) is left as
+  future work.
 
 ## Dependencies
 
