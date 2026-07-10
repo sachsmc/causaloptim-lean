@@ -1,0 +1,58 @@
+# Configuration for the Verso literate-programming website
+# (built with `lake query :literateHtml`; see build-web.sh).
+
+# The smoke test is CI plumbing, not part of the mathematical exposition.
+exclude = ["CausalOptim.Test"]
+
+# The root module is the book's landing page.
+landing_page = "CausalOptim"
+
+# Declaration docstrings contain the informal statements of the results;
+# render them as prose between the code boxes rather than inside them.
+docstrings_as_text = true
+
+[metadata]
+title = "Tight Symbolic Bounds on Causal Effects"
+description = "A Lean 4 formalization of Sachs, Jonzon, Sjölander & Gabriel (JCGS 2023), the paper behind the causaloptim R package."
+
+# Note: the intermediate names (…​.Probability, .SCM, .Examples) have no
+# .lean file of their own, so Verso warns they "do not exist in the module
+# set" — but they are the actual child nodes of the rendered tree, and
+# ordering the leaf modules instead does not work. The warnings are benign.
+[order_children]
+"CausalOptim" = [
+  "CausalOptim.Probability",
+  "CausalOptim.SCM",
+  "CausalOptim.LinearRelations",
+  "CausalOptim.Queries",
+  "CausalOptim.Bounds",
+  "CausalOptim.Examples",
+]
+"CausalOptim.SCM" = [
+  "CausalOptim.SCM.Basic",
+  "CausalOptim.SCM.ResponseFunction",
+]
+
+[modules."CausalOptim"]
+title = "Tight Symbolic Bounds on Causal Effects"
+
+[modules."CausalOptim.Probability.Finite"]
+title = "1. Finite probability preliminaries"
+
+[modules."CausalOptim.SCM.Basic"]
+title = "2. Causal DAGs and structural causal models"
+
+[modules."CausalOptim.SCM.ResponseFunction"]
+title = "3. Response functions — Proposition 1"
+
+[modules."CausalOptim.LinearRelations"]
+title = "4. Linear relations — Proposition 2"
+
+[modules."CausalOptim.Queries"]
+title = "5. Causal queries are linear — Proposition 3"
+
+[modules."CausalOptim.Bounds"]
+title = "6. Tight bounds via linear programming — Proposition 4"
+
+[modules."CausalOptim.Examples.ConfoundedTernary"]
+title = "7. Worked example: confounded exposure and outcome (Section 6.1)"

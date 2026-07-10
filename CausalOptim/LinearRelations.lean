@@ -10,11 +10,21 @@ import Mathlib.Data.Matrix.Mul
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
-# Proposition 2: linear relations between observed and response-function
-# distributions
+# Linear relations — Proposition 2
 
-This file formalises Proposition 2 of Sachs, Jonzon, Sjölander & Gabriel
-(JCGS 2023).  The observed variables are split into a "left" set `𝓛`
+Proposition 1 replaced the arbitrary latent structure of a causal model by
+a single finite random vector: the response-function variables `R`.  This
+chapter proves the paper's Proposition 2 — the observed-data distribution
+is a *linear* function `p = P q` of the joint distribution `q` of those
+variables, for an explicit zero–one matrix `P` determined by the graph.
+Just as important is the converse, the paper's "there are no other
+constraints" clause: *every* probability vector `q` arises from some
+causal model compatible with the graph, so linearity is all the data will
+ever tell us about `q`.  Together the two facts turn "what does `p` imply
+about the model?" into a system of linear equations, and set the stage for
+the linear programs of Proposition 4.
+
+The observed variables are split into a "left" set `𝓛`
 (indices `< J`) and a "right" set `𝓡` (indices `≥ J`), the variables being
 topologically ordered with `𝓛` first.  The paper's four conditions are
 represented as follows.
@@ -50,6 +60,18 @@ namespace LR
 
 variable {n : ℕ} {G : CausalDAG n} {val : Fin n → Type*}
 
+/-!
+## The `𝓛`/`𝓡` split
+
+The paper divides the observed variables into a left set `𝓛` — typically
+exogenous covariates or an instrument — and a right set `𝓡` containing the
+exposure and the outcome.  Since the variables are topologically ordered
+with `𝓛` first, the split is given by a single cut point `J`: indices below
+`J` are on the left, the rest on the right.  Everything in this chapter —
+assignments, response functions, distributions — comes in an `𝓛`-version
+and an `𝓡`-version.
+-/
+
 /-- Indices of the left-hand side `𝓛`: the first `J` variables. -/
 abbrev LIdx (n J : ℕ) : Type :=
   {i : Fin n // i.val < J}
@@ -77,6 +99,16 @@ variable (G val) in
 /-- A response-function assignment `r_𝓡 ∈ ν(R_𝓡)` to the right-hand side. -/
 abbrev RespR (J : ℕ) : Type _ :=
   ∀ i : RIdx n J, RespFun G val i
+
+/-!
+## Splicing assignments across the split
+
+A full assignment (of values, or of response functions) is the same thing
+as a pair of side assignments; `splice` and the two `restrict` maps convert
+back and forth, and `spliceEquiv` packages the conversion as a bijection.
+This little toolkit is what lets sums over the full latent space factor
+into an `𝓛`-sum times an `𝓡`-sum in the proofs below.
+-/
 
 section Splice
 
@@ -146,6 +178,19 @@ theorem splice_eq_splice_iff {xL yL : ∀ i : LIdx n J, f i} {xR yR : ∀ i : RI
 
 end Splice
 
+/-!
+## Staged evaluation
+
+Because all cross-edges point `𝓛 → 𝓡` (Condition 1, true by construction
+in the topological order), the model can be evaluated in two stages: first
+solve the `𝓛`-side from its own response functions alone (`evalL`), then
+solve the `𝓡`-side treating the left-hand values as fixed inputs (`gEval`,
+the paper's `g_{W}(w_𝓛, r_𝓡)`).  The staged-evaluation identity
+`splice_evalL_gEval` says the two stages together agree with solving all
+the structural equations at once — the structural heart of Proposition 2,
+because it is what makes the observed distribution factor along the split.
+-/
+
 section Eval
 
 variable {J : ℕ}
@@ -193,6 +238,22 @@ theorem splice_evalL_gEval (rL : RespL G val J) (rR : RespR G val J) :
     congr 1
 
 end Eval
+
+/-!
+## The matrices `P`, `P*`, `Λ`, and Proposition 2
+
+Now probability enters.  Under Condition 2 the joint response-function
+distribution is a product `μL ⊗ μR` across the split (`spliceDist`), and
+the observed data distribution is its pushforward along evaluation
+(`obs`).  The matrix `P` has a row for each observed data pattern
+`b = (w_𝓛, w_𝓡)` and a column for each `𝓡`-side response-function
+assignment `γ`, with `P_{bγ} = 1` exactly when `γ` produces `w_𝓡` from
+`w_𝓛`.  Proposition 2 then comes in two forms — `p* = P* q` for the joint
+observed distribution and `p = P q` for the conditional one — related by
+the diagonal matrix `Λ` of left-hand-side probabilities, which is
+invertible whenever every `w_𝓛` has positive probability, so the two forms
+carry the same information.
+-/
 
 section Distributions
 
@@ -323,6 +384,19 @@ theorem isUnit_lamMat [DecidableEq (LAssign val J × RAssign val J)]
   exact Finset.prod_ne_zero_iff.2 fun b _ => hpos b.1
 
 end Distributions
+
+/-!
+## Completeness: there are no other constraints
+
+Linearity alone would only give *valid* bounds; for *tight* ones we must
+know that nothing further about `q` can be deduced from the data.  This is
+the realizability theorem: every probability vector `q` on the `𝓡`-side
+response functions is the `μR` of an actual causal model compatible with
+the DAG (take the uniform distribution on the `𝓛`-side, which makes every
+left-hand pattern observable).  Whatever `q` the linear constraints allow,
+some model produces — so the feasible set of Proposition 4 is exactly the
+set of candidate truths.
+-/
 
 section Realizability
 

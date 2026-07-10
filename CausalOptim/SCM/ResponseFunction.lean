@@ -6,10 +6,25 @@ Authors: Michael C. Sachs, Claude
 import CausalOptim.SCM.Basic
 
 /-!
-# Response function variables and Proposition 1 (canonical partitions)
+# Response functions — Proposition 1
 
-This file formalises Proposition 1 of Sachs, Jonzon, Sjölander & Gabriel
-(JCGS 2023) and the response-function discretisation it licenses.
+The unmeasured influence `U_W` of a variable `W` may be a continuous,
+high-dimensional object — but only finitely much of it can ever matter.
+All `U_W` does in the model is select which function of the parents the
+structural equation implements, and there are only finitely many functions
+`ν(Pa_W) → ν(W)`.  Partitioning `ν(U_W)` according to *which* function is
+selected yields the **canonical partition** of Proposition 1: finitely many
+classes, one per *response function*.  Replacing `U_W` by the discrete
+random variable `R_W` recording its class loses nothing observable — and
+suddenly the latent space of the whole model is finite.
+
+This move (due to Balke and Pearl in the binary-instrument setting, made
+general here) is the linchpin of the entire method: it converts "optimize
+over all possible unmeasured confounding" from an infinite-dimensional
+problem into a finite-dimensional one, over distributions of the response
+function variables.
+
+This chapter formalises Proposition 1 and the discretisation it licenses:
 
 * `CausalOptim.RespFun G val i`: the type of *response functions* of variable
   `i`, i.e. functions `ν(Pa_{W_i}) → ν(W_i)`.  It is a finite type; its
@@ -31,6 +46,16 @@ This file formalises Proposition 1 of Sachs, Jonzon, Sjölander & Gabriel
 namespace CausalOptim
 
 variable {n : ℕ} (G : CausalDAG n) (val : Fin n → Type*)
+
+/-!
+## Response functions and how many there are
+
+A response function for variable `i` is simply a function from parent
+assignments to values.  Counting them gives the paper's cardinality
+formula: `c_W^{|ν(Pa_W)|}` for one variable, and the product `ℵ` over all
+variables for a joint assignment.  These counts are what make the linear
+programs of later chapters finite (if occasionally large).
+-/
 
 /-- The type of *response functions* of variable `i`: functions from parent
 assignments to values, `ν(Pa_{W_i}) → ν(W_i)`.  The response function
@@ -67,6 +92,16 @@ end RespFun
 
 variable {G val}
 
+/-!
+## Evaluating a response-function assignment
+
+Fixing a response function for every variable determines the entire
+observed world, by the same parent-first recursion as for an SCM: this is
+the paper's evaluation map `g*`.  Existence and uniqueness mirror
+`SCM.eval` exactly — the discretised model is a structural causal model in
+its own right, just one whose "latent" inputs are finite.
+-/
+
 /-- Recursive evaluation of a joint response-function assignment: the paper's
 `w_i = g^*_{W_i}(r) = f_{W_i}(g^*_{W_{i1}}(r), …, g^*_{W_{ik}}(r), r_{W_i})`.
 Well-founded because parents have smaller indices. -/
@@ -102,6 +137,19 @@ theorem evalR_unique (r : RespAssign G val) (w : FullAssign val)
 namespace SCM
 
 variable (M : SCM G val)
+
+/-!
+## Proposition 1: the canonical partition
+
+Given an actual SCM, the map `φ_W` sends each latent value `u` to the
+response function `F_W(·, u)` it induces.  Proposition 1 is the statement
+that this map is well-defined and exhaustive: every `u` induces exactly one
+response function (existence and uniqueness), and the fibers of `φ_W`
+partition the latent space into finitely many classes however wild `ν(U_W)`
+may be.  Finally, `eval_eq_evalR` shows the discretisation is *faithful*:
+evaluating the original structural equations at `u` produces the same
+observed world as evaluating the response functions induced by `u`.
+-/
 
 /-- The paper's `φ_W : ν(U_W) → {h : ν(Pa_W) → ν(W)}`, sending a value of
 the unmeasured influences of `i` to the response function it induces.  The

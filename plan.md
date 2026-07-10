@@ -1,6 +1,6 @@
 # causaloptim-lean — project status
 
-*Last updated: 2026-07-10 (M6 landed)*
+*Last updated: 2026-07-10 (M7 landed)*
 
 ## Overview
 
@@ -13,7 +13,10 @@ A Lean 4 formalization of the main results of
 the paper underlying the [causaloptim](https://cran.r-project.org/package=causaloptim)
 R package, which computes tight symbolic bounds on nonidentifiable causal
 queries via vertex enumeration of a linear-programming dual. Dependencies:
-Mathlib (pinned `v4.18.0`) and madvorak/duality `v3.5.0`.
+Mathlib (pinned `v4.31.0`), Verso (literate website), doc-gen4 (API docs,
+dev mode). madvorak/duality was dropped at the v4.31 upgrade (no release
+past Lean v4.18; no result depended on it — only a `#check` in the smoke
+test); re-add it for the vertex-enumeration future work.
 
 ## Completed (committed, sorry-free)
 
@@ -59,6 +62,23 @@ explosion when applying `proposition3` was fixed by rebuilding the
 `CausalOptim.lean` (CI covers it), its three main theorems are in
 `Test/Smoke.lean`'s axiom checks (all depend only on `propext`,
 `Classical.choice`, `Quot.sound`), and it is in the README table.
+
+## M7 — Lean v4.31.0 upgrade + Verso literate website (complete)
+
+- Toolchain and Mathlib moved `v4.18.0 → v4.31.0`; `lakefile.toml` replaced
+  by `lakefile.lean` (needed for the meta-if dev-mode doc-gen4 require).
+  Two API fixes (`isCompact_stdSimplex` arity, `List.mem_cons_self`,
+  `continuous_finset_sum → continuous_finsetSum`). madvorak/duality dropped
+  (see Overview). All axiom checks still show only `propext`,
+  `Classical.choice`, `Quot.sound`.
+- The modules are now literate chapters: every file has a narrative module
+  docstring plus interstitial `/-!` prose sections, rendered by Verso's
+  `lake query :literateHtml` with chapter titles/order from `literate.toml`
+  (docstrings rendered as prose via `docstrings_as_text`).
+- `build-web.sh` assembles the book + doc-gen4 API docs into `_site/`;
+  `.github/workflows/build_book.yml` builds and deploys to GitHub Pages on
+  pushes to `main`. Caution: the doc-gen4 step documents all of Mathlib —
+  hours of build time and high memory; prefer CI for it.
 
 ## Future work
 

@@ -8,11 +8,23 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.BigOperators
 
 /-!
-# Structural causal models over finite DAGs
+# Causal DAGs and structural causal models
 
-This file sets up the basic objects of Sachs, Jonzon, Sjölander & Gabriel,
-*A General Method for Deriving Tight Symbolic Bounds on Causal Effects*
-(J. Comput. Graph. Statist. 32 (2023) 567–576):
+The paper's starting point is a *nonparametric structural equation model*
+(NPSEM): a directed acyclic graph whose vertices are categorical observed
+variables `W_1, …, W_n`, where each variable is determined by its parents
+in the graph together with an unmeasured influence,
+
+  `w_i = F_{W_i}(pa_{W_i}, u_{W_i})`.
+
+Nothing is assumed about the unmeasured `U_{W_i}` — they may be continuous,
+multivariate, correlated with each other in arbitrary ways.  All the
+confounding one might fear lives in their joint distribution.  This chapter
+formalizes the graph, the model, and the fact that the structural equations
+have a unique solution: fixing the unmeasured inputs determines the
+observed world.
+
+This chapter defines:
 
 * `CausalOptim.CausalDAG`: a DAG on `Fin n` presented in topological order
   (every parent has a smaller index).  Since the observed variables of any
@@ -38,6 +50,16 @@ unmeasured influences, can be shared by every SCM over the same DAG.
 -/
 
 namespace CausalOptim
+
+/-!
+## The graph
+
+A causal DAG on vertices `0, …, n-1`.  Rather than assuming acyclicity and
+then choosing a topological order, we build the order into the definition:
+`parents i` may only contain indices smaller than `i`.  Every finite DAG
+can be presented this way by relabeling, so no generality is lost, and
+every recursion along the graph below becomes a recursion on `Fin n`.
+-/
 
 /-- A directed acyclic graph on the vertex set `Fin n`, presented in
 topological order: every parent of a vertex has strictly smaller index.
@@ -83,6 +105,17 @@ theorem card [∀ i, Fintype (val i)] (i : Fin n) :
 
 end PaAssign
 
+/-!
+## The model
+
+An SCM equips each variable with an arbitrary (possibly infinite) type of
+unmeasured influences and a structural function.  Note what is *not* here:
+no distribution on the unmeasured influences yet, and no independence
+assumptions.  A "causal model compatible with the DAG" in later chapters
+will be an `SCM` together with a distribution on its exogenous inputs; the
+worst case over all such distributions is what the bounds quantify over.
+-/
+
 /-- A structural causal model (nonparametric structural equation model) over
 the DAG `G` with observed value types `val`: for each variable an arbitrary
 type of unmeasured influences and a structural function determining the
@@ -102,6 +135,17 @@ structure SCM where
 namespace SCM
 
 variable {G} {val} (M : SCM G val)
+
+/-!
+## Solving the structural equations
+
+Because parents precede children in the ordering, the structural equations
+can be solved by strong recursion: the value of `W_i` is `F_i` applied to
+the (recursively computed) values of its parents and its own unmeasured
+input.  `eval` performs this recursion, `eval_eq` says the result solves
+the equations, and `eval_unique` says nothing else does.  Together they are
+the formal content of the informal phrase "the model determines the data."
+-/
 
 /-- Deterministic evaluation of the structural equations: given a full
 exogenous assignment `u`, produce the (unique) full observed assignment

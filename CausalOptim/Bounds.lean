@@ -8,15 +8,27 @@ import Mathlib.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
-# Proposition 4 and Corollary 2: valid and tight bounds
+# Tight bounds via linear programming — Proposition 4
 
-This file formalises Section 5 of Sachs, Jonzon, Sjölander & Gabriel
-(JCGS 2023): the linear program
+All the pieces are now on the table.  Proposition 2 says the data pin down
+the unknown distribution `q` exactly through the linear constraints
+`P q = p` — and through nothing else; Proposition 3 says the causal query
+of interest is a linear functional `α ⬝ᵥ q`.  Bounding a nonidentifiable
+causal effect is therefore a *linear program*:
 
   minimize/maximize `α ⬝ᵥ q`
   subject to `P *ᵥ q = p`, `B *ᵥ q ≥ d`, `q ≥ 0`, `∑ q = 1`
 
-whose optima are the symbolic bounds computed by the `causaloptim` package.
+(the optional constraints `B *ᵥ q ≥ d` accommodate side information such as
+monotonicity assumptions).  This chapter, formalising Section 5 of the
+paper, proves that the optima of this program are exactly the best possible
+bounds: *valid* — the query value of every compatible causal model lies
+between them — and *tight* — both endpoints are achieved by actual
+compatible models, so no narrower interval is correct.  A weak-duality
+argument then explains the *symbolic* form of the bounds that the
+`causaloptim` package outputs: every dual-feasible vector certifies a bound
+that is a fixed linear expression in `(p, d)`, valid uniformly in the
+observed distribution.
 
 * `CausalOptim.Bound.feasibleSet`: the constraint set; a compact subset of
   the probability simplex (`isCompact_feasibleSet`).
@@ -51,6 +63,16 @@ variable {n : ℕ} {G : CausalDAG n} {val : Fin n → Type*}
   [∀ i, Fintype (val i)] [∀ i, DecidableEq (val i)] [∀ i, Nonempty (val i)]
   {J : ℕ} {κ : Type*} [Fintype κ]
 
+/-!
+## The feasible set
+
+The constraint set of the linear program: probability vectors `q`
+reproducing the observed conditionals and satisfying the extra linear
+constraints.  It is an intersection of the (compact) probability simplex
+with finitely many closed half-spaces and hyperplanes, hence compact —
+the topological fact from which everything below follows.
+-/
+
 section FeasibleSet
 
 variable (p : LR.LAssign val J × LR.RAssign val J → ℝ)
@@ -67,7 +89,7 @@ omit [∀ (i : Fin n), Nonempty (val i)] in
 /-- The dot product with a fixed vector is continuous. -/
 theorem continuous_dotProduct (v : LR.RespR G val J → ℝ) :
     Continuous fun q : LR.RespR G val J → ℝ => v ⬝ᵥ q :=
-  continuous_finset_sum _ fun γ _ => continuous_const.mul (continuous_apply γ)
+  continuous_finsetSum _ fun γ _ => continuous_const.mul (continuous_apply γ)
 
 omit [∀ (i : Fin n), Nonempty (val i)] [Fintype κ] in
 /-- The feasible set is compact: it is a closed subset of the probability
@@ -80,7 +102,7 @@ theorem isCompact_feasibleSet : IsCompact (feasibleSet p Bmat d) := by
     ext q
     exact ⟨fun h => ⟨h.1, h.2.1, h.2.2⟩, fun h => ⟨h.1, h.2.1, h.2.2⟩⟩
   rw [heq]
-  refine (isCompact_stdSimplex _).inter_right (IsClosed.inter ?_ ?_)
+  refine (isCompact_stdSimplex _ _).inter_right (IsClosed.inter ?_ ?_)
   · have : {q : LR.RespR G val J → ℝ | LR.pMat *ᵥ q = p}
         = ⋂ b, {q | (LR.pMat *ᵥ q) b = p b} := by
       ext q
@@ -98,6 +120,17 @@ theorem isCompact_feasibleSet : IsCompact (feasibleSet p Bmat d) := by
       isClosed_le continuous_const (continuous_dotProduct (Bmat k))
 
 end FeasibleSet
+
+/-!
+## The optima, and their attainment
+
+The bounds are defined as the infimum and supremum of the query functional
+over the feasible set.  By compactness and the extreme value theorem they
+are honest minima and maxima — attained by specific feasible vectors — and
+every feasible vector's query value lies between them.  Attainment is not a
+technicality: it is what will let tightness produce an actual worst-case
+model rather than a limiting sequence of them.
+-/
 
 section Bounds
 
@@ -152,6 +185,21 @@ theorem exists_eq_upperBound (hne : (feasibleSet p Bmat d).Nonempty) :
   exact ⟨q, hq, hval⟩
 
 end Bounds
+
+/-!
+## Validity and tightness
+
+`Compatible` packages what it means for a causal model with independent
+sides to agree with what we observe.  The two directions of Proposition 4
+are two directions of a correspondence between compatible models and
+feasible vectors: every compatible model has feasible `μR` (by
+Proposition 2), giving *validity* — its query value obeys the bounds; and
+every feasible `q` is the `μR` of a compatible model (by completeness),
+which applied to the attaining vectors gives *tightness* — the bounds are
+achieved.  Validity uses no completeness at all, which is the content of
+Corollary 2: the bounds remain valid even when the worst-case-confounding
+conditions fail.
+-/
 
 section Proposition4
 
@@ -223,6 +271,22 @@ theorem proposition4_tight (Q : Query.AtomicQuery G val) (hQ : Q.OnlyR J)
     exact ⟨_, q, hc, by rw [Q.proposition3 hQ hc.memL q, ← hα, hval]⟩
 
 end Proposition4
+
+/-!
+## Weak-duality certificates: the symbolic bounds
+
+The optima above are defined for one observed `p` at a time, yet
+`causaloptim` prints *formulas* — expressions like
+`p{X=1, Y=1} + p{X=0, Y=0} − 1` valid for every dataset.  Weak LP duality
+explains how: any triple `(y, z, u)` satisfying the dual constraints
+certifies the linear expression `y ⬝ᵥ p + z + u ⬝ᵥ d` as a bound,
+*uniformly in `p` and `d`*.  The vertex enumeration performed by the
+package produces finitely many such certificates whose best member, by
+tightness, coincides with the exact optimum.  Verifying a `causaloptim`
+output in Lean therefore reduces to checking its finitely many dual
+vertices against these two theorems — exactly what the worked example of
+the next chapter does.
+-/
 
 section WeakDuality
 

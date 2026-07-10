@@ -6,10 +6,22 @@ Authors: Michael C. Sachs, Claude
 import CausalOptim.LinearRelations
 
 /-!
-# Proposition 3 and Corollary 1: causal queries are linear in `q`
+# Causal queries are linear — Proposition 3
 
-This file formalises Section 4 and Proposition 3 of Sachs, Jonzon,
-Sjölander & Gabriel (JCGS 2023).
+Proposition 2 made the *data* linear in the unknown `q`.  For the bounding
+problem to become a linear program, the *target* must be linear in `q` as
+well.  This chapter shows that it is: the probability of any atomic causal
+query — a conjunction of counterfactual and factual statements, general
+enough to express nested, path-dependent counterfactuals — is `α ⬝ᵥ q` for
+an explicit vector `α` with entries in `{0, 1}` (Proposition 3), and linear
+combinations of such probabilities, like a causal risk difference, are
+linear too (Corollary 1).  The reason is pleasantly simple: once the latent
+structure is a discrete random vector `R`, a counterfactual statement
+either holds or fails *deterministically* given `R = r`, so its probability
+is the total mass of the satisfying set `Γ(Q)` — a sum of coordinates
+of `q`.
+
+This chapter formalises Section 4 of the paper:
 
 * `CausalOptim.Query.Intervention`: a path-dependent intervention — the
   paper's interventional matrices `A_i`, whose entry `a_{lj}` optionally
@@ -42,6 +54,21 @@ namespace CausalOptim
 namespace Query
 
 variable {n : ℕ} {G : CausalDAG n} {val : Fin n → Type*}
+
+/-!
+## Path-dependent interventions and potential outcomes
+
+An intervention in this framework may depend not just on *which* variable
+is reached but on *how* it is reached: the paper's interventional matrices
+`A` assign an optional forced value to each variable for each downstream
+path.  This generality is what lets a single recursion express nested
+counterfactuals such as `W₃(W₂(W₁ = 0), W₁ = 1)`, where `W₁` is set to
+different values on different paths.  The functional expression `hEval`
+evaluates a potential outcome under such an intervention: consult `A`
+first, and only fall back to the response function — recursing into the
+parents with an extended path — when the variable is not forced.  With the
+empty intervention, `hEval` collapses to factual evaluation.
+-/
 
 /-- A path-dependent intervention: the paper's interventional matrix `A`.
 `A l j = some a` means variable `W_l`, reached through the path `j` of
@@ -86,6 +113,17 @@ theorem hEval_none (r : RespAssign G val) (l : Fin n) (path : List (Fin n)) :
   exact congrArg _ (funext fun j => hEval_none r j (l :: path))
 termination_by l.val
 decreasing_by exact G.parents_lt j.2
+
+/-!
+## Atomic queries and their probabilities
+
+An atomic query — Equation (1) of the paper — conjoins finitely many
+potential-outcome statements `h^{A}(R, W) = w` with finitely many factual
+statements `g_W(R) = w`.  Given the response-function assignment `r`, each
+statement is a deterministic yes or no, so the query defines an *event*
+`Γ(Q)` in the finite latent space, and its probability under `μ` is simply
+the mass of that event.
+-/
 
 /-- A potential-outcome statement `h^{A}(R, W_out) = target` appearing in an
 atomic query. -/
@@ -135,6 +173,19 @@ variable [∀ i, Fintype (val i)] [∀ i, DecidableEq (val i)]
 def prob (μ : RespAssign G val → ℝ) : ℝ :=
   ∑ r ∈ Finset.univ.filter Q.event, μ r
 
+/-!
+## Conditions 5–6: the query lives on the `𝓡`-side
+
+The unknown of the linear program is `q = μR`, the distribution of the
+`𝓡`-side response functions only — so the query must not depend on the
+`𝓛`-side ones.  The paper guarantees this with two graphical conditions
+(outcomes in `𝓡`; intervened `𝓛`-variables childless in `𝓛`, with all
+`𝓛 → 𝓡` paths blocked and no factual observations).  Here we take their
+semantic content, `OnlyR`, as the hypothesis: the query event depends on a
+response-function assignment only through its `𝓡`-restriction.  In the
+common all-confounded case where `𝓛` is empty, it holds vacuously.
+-/
+
 /-- The semantic content of the paper's Conditions 5–6: the query event is
 determined by the `𝓡`-side response-function variables alone.  Condition 5
 (outcomes on the `𝓡`-side) and Condition 6 (intervened `𝓛`-variables
@@ -173,6 +224,18 @@ theorem event_splice_iff (hQ : Q.OnlyR J) (rl : LR.RespL G val J)
     Q.event (LR.splice rl γ) ↔ Q.eventR γ := by
   refine hQ _ _ ?_
   rw [LR.restrictR_splice, LR.restrictR_splice]
+
+/-!
+## Proposition 3
+
+Under `OnlyR` the event `Γ(Q)` is a cylinder over its `𝓡`-side shadow
+`Γ_𝓡(Q)`, whose indicator is the paper's binary vector `α`.  Summing the
+product distribution `μL ⊗ μR` over the cylinder, the `𝓛`-side marginal
+integrates out to `∑ μL = 1`, leaving exactly `α ⬝ᵥ μR` — the query
+probability is a binary linear functional of `q`.  Linear combinations of
+atomic queries then give Corollary 1 by distributing the dot product over
+the sum.
+-/
 
 /-- The paper's binary vector `α ∈ {0,1}^{ℵ_𝓡}`: the indicator of
 `Γ_𝓡(Q)`. -/
@@ -234,7 +297,7 @@ theorem corollary1 [∀ i, Fintype (val i)] [∀ i, DecidableEq (val i)]
   | nil => simp
   | cons cQ Qs ih =>
     rw [List.map_cons, List.map_cons, List.sum_cons, List.sum_cons,
-      add_dotProduct, cQ.2.proposition3 (hQs cQ (List.mem_cons_self cQ Qs)) hμL μR,
+      add_dotProduct, cQ.2.proposition3 (hQs cQ List.mem_cons_self) hμL μR,
       ih fun c hc => hQs c (List.mem_cons_of_mem _ hc), smul_dotProduct, smul_eq_mul]
 
 end Query

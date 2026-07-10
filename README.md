@@ -53,15 +53,19 @@ Formalization design notes:
   a linear-in-`(p, d)` bound valid for every observed distribution, and by
   tightness the best certificate coincides with the exact bound.  Deriving
   the finite-max-over-vertices *form* of the bounds inside Lean (via
-  `madvorak/duality`'s strong duality plus vertex enumeration) is left as
-  future work.
+  strong duality plus vertex enumeration) is left as future work.
 
 ## Dependencies
 
-* [Mathlib](https://github.com/leanprover-community/mathlib4) (pinned `v4.18.0`)
-* [madvorak/duality](https://github.com/madvorak/duality) `v3.5.0` — formally
-  verified strong duality for standard-form linear programs (arXiv:2409.08119),
-  used for Proposition 4.
+* [Mathlib](https://github.com/leanprover-community/mathlib4) (pinned `v4.31.0`)
+* [Verso](https://github.com/leanprover/verso) — renders the literate
+  website; [doc-gen4](https://github.com/leanprover/doc-gen4) builds the API
+  docs (dev mode only).
+* [madvorak/duality](https://github.com/madvorak/duality) (formally verified
+  strong duality for standard-form linear programs, arXiv:2409.08119) was
+  used up to Lean `v4.18.0` but has no release for current toolchains; it
+  will be re-added for the vertex-enumeration future work once one exists.
+  No result currently depends on it.
 
 ## Building
 
@@ -72,3 +76,16 @@ lake build           # builds all modules; CI enforces sorry-free
 
 `CausalOptim/Test/Smoke.lean` prints the axioms of the main theorems; all
 results depend only on `propext`, `Classical.choice`, `Quot.sound`.
+
+## Website
+
+The modules are written as literate chapters and rendered with
+[Verso](https://github.com/leanprover/verso); `./build-web.sh` assembles the
+book together with the doc-gen4 API documentation into `_site/` (note that
+the doc-gen4 step documents all of Mathlib and is very resource-hungry —
+CI runs it via `.github/workflows/build_book.yml`, which deploys to GitHub
+Pages on pushes to `main`).  To build just the book locally:
+
+```sh
+lake query :literateHtml   # prints the path of the generated site
+```

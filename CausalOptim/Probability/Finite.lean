@@ -3,30 +3,56 @@ Copyright (c) 2026 Michael C. Sachs. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael C. Sachs, Claude
 -/
-import Mathlib.Analysis.Convex.Basic
+import Mathlib.Analysis.Convex.StdSimplex
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Real.Basic
 
 /-!
-# Finite probability vectors
+# Finite probability preliminaries
 
-Probability distributions on finite types, represented as vectors in
-`stdSimplex ℝ α`, together with the two constructions the paper needs:
+Every random object in this development lives on a *finite* type: the
+observed variables are categorical, and Proposition 1 will reduce the
+unmeasured variables to finitely many *response functions*.  A probability
+distribution on a finite type `α` is therefore nothing more than a vector
+`q : α → ℝ` of nonnegative entries summing to one — an element of the
+standard simplex `stdSimplex ℝ α` from Mathlib.  No measure theory is
+needed anywhere in the formalization; every probabilistic statement is a
+statement of elementary `Finset.sum` algebra about such vectors.  This is
+not a simplification of the paper but a faithful rendering of it: the whole
+point of the method is that after discretisation, causal analysis becomes
+finite-dimensional linear algebra.
 
-* `CausalOptim.pushforward f q`: the distribution of `f(X)` when `X ∼ q`,
+This chapter provides the three constructions the rest of the development
+consumes:
+
+* `CausalOptim.pushforward f q` — the distribution of `f(X)` when `X ∼ q`,
   i.e. `b ↦ ∑_{a : f a = b} q a`.  The observed-data distribution of a
-  structural causal model is the pushforward of the response-function
-  distribution along the recursive evaluation map.
-* `CausalOptim.prodDist μ ν`: the joint distribution of independent `X ∼ μ`,
-  `Y ∼ ν`.  Independence of the `𝓛`-side and `𝓡`-side response function
-  variables (the paper's Condition 2) enters through this construction.
+  structural causal model will be exactly the pushforward of the
+  response-function distribution along the recursive evaluation map.
+* `CausalOptim.prodDist μ ν` — the joint distribution of independent
+  `X ∼ μ`, `Y ∼ ν`.  Independence of the `𝓛`-side and `𝓡`-side
+  response-function variables (the paper's Condition 2) enters through this
+  construction.
+* `CausalOptim.uniformDist α` — the uniform distribution, used to witness
+  nonemptiness of sets of distributions.
 
-Everything is elementary `Finset.sum` algebra; no measure theory is used.
+For each construction we prove the two facts one always needs: it preserves
+nonnegativity and total mass, so it maps the simplex to the simplex.
 -/
 
 namespace CausalOptim
 
 variable {α β : Type*} [Fintype α] [Fintype β]
+
+/-!
+## Pushforward distributions
+
+If `X ∼ q` and we observe only `f(X)`, the distribution of the observation
+assigns to each `b` the total mass of the fiber `f⁻¹(b)`.  Later, `f` will
+be the deterministic evaluation map of a causal model — sending a response
+function assignment to the values of the observed variables it induces —
+and `pushforward f q` will be the distribution of the observed data.
+-/
 
 section Pushforward
 
@@ -58,6 +84,16 @@ theorem pushforward_mem_stdSimplex (hq : q ∈ stdSimplex ℝ α) :
 
 end Pushforward
 
+/-!
+## Product distributions
+
+The paper's Condition 2 requires the unmeasured confounding to act
+separately on the two sides of the graph: the `𝓛`-side response functions
+are jointly independent of the `𝓡`-side ones.  "Independent" for finite
+probability vectors simply means the joint distribution is the pointwise
+product of the marginals.
+-/
+
 section ProdDist
 
 variable (μ : α → ℝ) (ν : β → ℝ)
@@ -82,6 +118,14 @@ theorem prodDist_mem_stdSimplex (hμ : μ ∈ stdSimplex ℝ α) (hν : ν ∈ s
     by rw [sum_prodDist, hμ.2, hν.2, one_mul]⟩
 
 end ProdDist
+
+/-!
+## The uniform distribution
+
+A canonical inhabitant of the simplex on any nonempty finite type.  It
+appears wherever we must exhibit *some* compatible model — for instance in
+the realizability half of Proposition 2.
+-/
 
 section Uniform
 
