@@ -30,6 +30,7 @@ via vertex enumeration of a linear-programming dual.
 | **Proposition 4**, validity (and **Corollary 2**) | `Bound.proposition4_valid` | `CausalOptim/Bounds.lean` |
 | **Proposition 4**, tightness | `Bound.proposition4_tight` | `CausalOptim/Bounds.lean` |
 | Symbolic bounds via dual vertices (weak duality) | `Bound.dual_certificate_le_lowerBound`, `Bound.upperBound_le_dual_certificate` | `CausalOptim/Bounds.lean` |
+| **Section 6.1** worked example (ternary `X → Y`, confounded): the LP optima equal the published closed-form bounds | `Example.lowerBound_eq`, `Example.upperBound_eq`, `Example.riskDifference_bounds` | `CausalOptim/Examples/ConfoundedTernary.lean` |
 
 Formalization design notes:
 

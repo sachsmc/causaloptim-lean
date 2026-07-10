@@ -9,6 +9,7 @@ import CausalOptim.SCM.ResponseFunction
 import CausalOptim.LinearRelations
 import CausalOptim.Queries
 import CausalOptim.Bounds
+import CausalOptim.Examples.ConfoundedTernary
 
 /-!
 # CausalOptim
